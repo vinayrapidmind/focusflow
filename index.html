@@ -156,18 +156,95 @@
   
   /* Scroll area */
   .scroll-body{padding:0 20px;flex:1;overflow-y:auto}
-  
+
   .section-pad{padding:0 20px}
+
+  /* === AUTH SCREENS === */
+  .auth-screen{align-items:center;justify-content:center;padding:40px 28px}
+  .auth-content{width:100%;max-width:340px}
+  .auth-logo{width:52px;height:52px;border-radius:16px;background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 20px}
+  .auth-title{font-family:'DM Serif Display',serif;font-size:28px;text-align:center;color:var(--text);margin-bottom:6px}
+  .auth-sub{font-size:14px;color:var(--muted);text-align:center;margin-bottom:28px}
+  .auth-form{width:100%}
+  .auth-field{margin-bottom:14px}
+  .auth-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;display:block}
+  .auth-error{font-size:12px;color:var(--red);margin-top:2px;margin-bottom:10px;display:none}
+  .auth-error.show{display:block}
+  .auth-submit{width:100%;margin-top:6px;border-radius:40px;padding:14px}
+  .auth-switch{text-align:center;margin-top:22px;font-size:13px;color:var(--muted)}
+  .auth-switch a{color:var(--green);font-weight:600;cursor:pointer;text-decoration:none}
+
+  /* Header top row (logout) */
+  .header-top{display:flex;align-items:flex-start;justify-content:space-between}
+  .logout-btn{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px}
+  .logout-btn:hover{color:var(--text)}
 </style>
 </head>
 <body>
 <div id="app">
 
+  <!-- LOGIN SCREEN -->
+  <div class="screen active auth-screen" id="screen-login">
+    <div class="auth-content">
+      <div class="auth-logo"><i class="ti ti-target"></i></div>
+      <div class="auth-title">FocusFlow</div>
+      <div class="auth-sub">Welcome back. Log in to continue.</div>
+      <form class="auth-form" id="login-form" onsubmit="return handleLogin(event)">
+        <div class="auth-field">
+          <label class="auth-label" for="login-email">Username / Email</label>
+          <input class="inp" type="text" id="login-email" placeholder="you@example.com" autocomplete="username">
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="login-password">Password</label>
+          <input class="inp" type="password" id="login-password" placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <div class="auth-error" id="login-error"></div>
+        <button type="submit" class="btn-primary auth-submit">Login</button>
+      </form>
+      <div class="auth-switch">Don't have an account? <a onclick="switchAuth('signup')">Sign up</a></div>
+    </div>
+  </div>
+
+  <!-- SIGNUP SCREEN -->
+  <div class="screen auth-screen" id="screen-signup">
+    <div class="auth-content">
+      <div class="auth-logo"><i class="ti ti-target"></i></div>
+      <div class="auth-title">Create account</div>
+      <div class="auth-sub">Start focusing better today.</div>
+      <form class="auth-form" id="signup-form" onsubmit="return handleSignup(event)">
+        <div class="auth-field">
+          <label class="auth-label" for="signup-name">Name</label>
+          <input class="inp" type="text" id="signup-name" placeholder="Your name" autocomplete="name">
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signup-email">Email</label>
+          <input class="inp" type="email" id="signup-email" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signup-password">Password</label>
+          <input class="inp" type="password" id="signup-password" placeholder="Create a password" autocomplete="new-password">
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signup-confirm">Confirm password</label>
+          <input class="inp" type="password" id="signup-confirm" placeholder="Re-enter password" autocomplete="new-password">
+        </div>
+        <div class="auth-error" id="signup-error"></div>
+        <button type="submit" class="btn-primary auth-submit">Submit</button>
+      </form>
+      <div class="auth-switch">Already have an account? <a onclick="switchAuth('login')">Log in</a></div>
+    </div>
+  </div>
+
   <!-- TODAY SCREEN -->
-  <div class="screen active" id="screen-today">
+  <div class="screen" id="screen-today">
     <div class="screen-header">
-      <div class="date-label" id="today-date"></div>
-      <div class="screen-title">Today</div>
+      <div class="header-top">
+        <div>
+          <div class="date-label" id="today-date"></div>
+          <div class="screen-title">Today</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Log out"><i class="ti ti-logout"></i></button>
+      </div>
     </div>
     <div class="scroll-body">
 
@@ -304,7 +381,7 @@
   </div>
 
   <!-- BOTTOM NAV -->
-  <nav class="bottom-nav" id="main-nav">
+  <nav class="bottom-nav" id="main-nav" style="display:none">
     <button class="nav-btn active" onclick="showScreen('today',this)">
       <i class="ti ti-home"></i>Today
     </button>
@@ -322,6 +399,9 @@
 
 <script>
 const KEY = {tasks:'ff_tasks',goal:'ff_goal',dumps:'ff_dumps',mood:'ff_mood',timer_dur:'ff_tdur'};
+const AUTH_KEY = {users:'ff_users',session:'ff_session'};
+let users = JSON.parse(localStorage.getItem(AUTH_KEY.users)||'[]');
+let session = localStorage.getItem(AUTH_KEY.session)||null;
 let tasks = JSON.parse(localStorage.getItem(KEY.tasks)||'[]');
 let dumps = JSON.parse(localStorage.getItem(KEY.dumps)||'[]');
 let goal = localStorage.getItem(KEY.goal)||'';
@@ -334,6 +414,68 @@ let timerRunning = false;
 const CIRCUMFERENCE = 2 * Math.PI * 80;
 
 function save(){localStorage.setItem(KEY.tasks,JSON.stringify(tasks));localStorage.setItem(KEY.dumps,JSON.stringify(dumps));localStorage.setItem(KEY.goal,goal)}
+
+async function hashPassword(password){
+  const data=new TextEncoder().encode(password);
+  const hashBuffer=await crypto.subtle.digest('SHA-256',data);
+  return Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function findUserByEmail(email){
+  return users.find(u=>u.email===String(email).toLowerCase());
+}
+function showAuthError(el,msg){el.textContent=msg;el.classList.add('show')}
+function hideAuthError(el){el.textContent='';el.classList.remove('show')}
+function clearAuthErrors(){hideAuthError(document.getElementById('login-error'));hideAuthError(document.getElementById('signup-error'))}
+function switchAuth(target){
+  document.getElementById('screen-login').classList.remove('active');
+  document.getElementById('screen-signup').classList.remove('active');
+  document.getElementById('screen-'+target).classList.add('active');
+  clearAuthErrors();
+}
+async function handleSignup(e){
+  e.preventDefault();
+  const name=document.getElementById('signup-name').value.trim();
+  const email=document.getElementById('signup-email').value.trim();
+  const password=document.getElementById('signup-password').value;
+  const confirm=document.getElementById('signup-confirm').value;
+  const errEl=document.getElementById('signup-error');
+  const emailRe=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!name||!email||!password||!confirm){showAuthError(errEl,'Please fill in all fields.');return false}
+  if(!emailRe.test(email)){showAuthError(errEl,'Enter a valid email address.');return false}
+  if(password.length<6){showAuthError(errEl,'Password must be at least 6 characters.');return false}
+  if(password!==confirm){showAuthError(errEl,'Passwords do not match.');return false}
+  if(findUserByEmail(email)){showAuthError(errEl,'An account with this email already exists.');return false}
+  const passwordHash=await hashPassword(password);
+  users.push({name,email:email.toLowerCase(),passwordHash});
+  localStorage.setItem(AUTH_KEY.users,JSON.stringify(users));
+  hideAuthError(errEl);
+  loginSuccess(email.toLowerCase());
+  return false;
+}
+async function handleLogin(e){
+  e.preventDefault();
+  const email=document.getElementById('login-email').value.trim();
+  const password=document.getElementById('login-password').value;
+  const errEl=document.getElementById('login-error');
+  if(!email||!password){showAuthError(errEl,'Please enter your email and password.');return false}
+  const user=findUserByEmail(email);
+  const passwordHash=await hashPassword(password);
+  if(!user||user.passwordHash!==passwordHash){showAuthError(errEl,'Invalid email or password.');return false}
+  hideAuthError(errEl);
+  loginSuccess(user.email);
+  return false;
+}
+function loginSuccess(email){
+  session=email;
+  localStorage.setItem(AUTH_KEY.session,email);
+  document.getElementById('login-form').reset();
+  document.getElementById('signup-form').reset();
+  showScreen('today',document.querySelector('.nav-btn'));
+}
+function logout(){
+  localStorage.removeItem(AUTH_KEY.session);
+  location.reload();
+}
 
 function showScreen(name,btn){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -583,6 +725,9 @@ if(currentMood){document.querySelectorAll('.mood-btn').forEach(b=>{if(b.dataset.
 updateTimerDisplay();updateRing();
 renderTasks();
 document.querySelectorAll('.timer-opt').forEach(b=>{b.classList.toggle('active',parseInt(b.textContent)===timerDuration)});
+if(session&&findUserByEmail(session)){
+  showScreen('today',document.querySelector('.nav-btn'));
+}
 </script>
 </body>
 </html>
